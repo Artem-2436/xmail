@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#232457">
+<title>XMail — name@xcore.duckdns.org</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✉️</text></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh;overflow:hidden}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;color:#fff;
+  background:
+    radial-gradient(circle at 12% 18%,#ff7a59 0 13%,transparent 30%),
+    radial-gradient(circle at 88% 70%,#35d0ba 0 15%,transparent 34%),
+    radial-gradient(circle at 70% 8%,#e154b4 0 9%,transparent 28%),
+    radial-gradient(circle at 25% 92%,#0e8ce6 0 14%,transparent 34%),
+    repeating-linear-gradient(45deg,#232457 0 22px,#34296d 22px 44px)}
+input,textarea,button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* ===== Стеклянные панели (слой в ::before, чтобы кнопки внутри тоже преломляли фон) ===== */
+.glass{position:relative;isolation:isolate;border-radius:26px}
+.glass::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 45%,rgba(20,18,60,.22));
+  -webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+  box-shadow:inset 1px 1px 1px rgba(255,255,255,.55),inset -1px -1px 1px rgba(255,255,255,.22),inset 0 0 22px rgba(255,255,255,.09),0 10px 36px rgba(0,0,0,.28)}
+
+/* ===== Кнопка Liquid Glass ===== */
+.lg{--tint:rgba(255,255,255,.09);position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;
+  border:0;border-radius:999px;height:44px;min-width:44px;padding:0 18px;font-weight:600;cursor:pointer;background:var(--tint);
+  text-shadow:0 1px 4px rgba(0,0,0,.4);white-space:nowrap;
+  -webkit-backdrop-filter:blur(8px) saturate(1.6);backdrop-filter:blur(8px) saturate(1.6);
+  box-shadow:inset 1px 1px 1px rgba(255,255,255,.65),inset -1px -1px 1px rgba(255,255,255,.35),inset 0 0 14px rgba(255,255,255,.18),0 6px 20px rgba(0,0,0,.24);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lg::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .45s ease-out;
+  background:radial-gradient(90px circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.35),transparent 70%)}
+@media (hover:hover){.lg:hover::after{opacity:1}}
+.lg:active::after{opacity:1;transition-duration:.12s}
+.lg:focus:not(:focus-visible){outline:none}
+.lg:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.lg.blue{--tint:rgba(14,140,230,.55)}
+.lg.red{--tint:rgba(255,80,100,.42)}
+.lg.icon{padding:0;width:44px}
+.lg.sm{height:36px;min-width:36px;padding:0 12px;font-size:14px}
+.lg.sm.icon{width:36px;padding:0}
+.lg:disabled{opacity:.55;pointer-events:none}
+
+.field{width:100%;min-width:0;height:46px;padding:0 16px;border:0;border-radius:16px;outline:0;font-size:16px;background:rgba(10,8,40,.28);
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.18)}
+.field:focus{box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}
+.field::placeholder{color:rgba(255,255,255,.55)}
+
+/* ===== Вход ===== */
+#auth{height:100%;height:100dvh;display:flex;padding:12px;overflow-y:auto}
+.card{width:100%;max-width:400px;margin:auto;padding:22px 18px;display:flex;flex-direction:column;gap:12px}
+.card h1{text-align:center;font-size:34px;letter-spacing:-1px}
+.card .sub{text-align:center;opacity:.75;margin-top:-10px;font-size:13px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.login-row{display:flex;align-items:center;gap:8px}
+.login-row span{font-size:13px;opacity:.85}
+.emojis{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.emojis button{height:42px;border:0;border-radius:14px;background:rgba(255,255,255,.08);font-size:22px;cursor:pointer}
+.emojis button.on{background:rgba(14,140,230,.6);box-shadow:inset 0 0 0 2px #fff}
+.card .lg{touch-action:pan-y}
+
+/* ===== Приложение ===== */
+#app{height:100%;height:100dvh;display:grid;gap:12px;grid-template-columns:250px minmax(280px,400px) 1fr;grid-template-rows:minmax(0,1fr);
+  padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));overflow:hidden}
+.pane{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#side{padding:14px 10px;gap:8px}
+.brand{font-size:22px;font-weight:800;padding:0 8px}
+.me{display:flex;gap:10px;align-items:center;padding:4px 6px}
+.me small,.row small{display:block;opacity:.7;font-size:12px}
+.grow{flex:1;min-width:0}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#side .lg{touch-action:pan-y}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav .lg{justify-content:flex-start;--tint:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nav .lg.on{--tint:rgba(255,255,255,.18);box-shadow:inset 1px 1px 1px rgba(255,255,255,.6),inset -1px -1px 1px rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.2)}
+.badge{margin-left:auto;background:#ff4d6d;border-radius:999px;padding:0 8px;font-size:12px;min-width:22px;text-align:center}
+.cap{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.6;padding:8px 8px 0}
+.contact{display:flex;gap:10px;align-items:center;width:100%;padding:7px 8px;border:0;border-radius:14px;background:none;text-align:left;cursor:pointer}
+.contact:hover{background:rgba(255,255,255,.12)}
+.ava{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:20px;background:rgba(255,255,255,.16);box-shadow:inset 1px 1px 1px rgba(255,255,255,.5)}
+
+.head{display:flex;gap:8px;padding:10px;align-items:center}
+#list{padding:0 8px 76px}
+.row{display:flex;gap:10px;align-items:flex-start;padding:10px 8px;border-radius:18px;cursor:pointer;margin-bottom:4px}
+.row:hover{background:rgba(255,255,255,.1)}
+.row.sel{background:rgba(255,255,255,.18);box-shadow:inset 1px 1px 1px rgba(255,255,255,.45)}
+.row.unread{background:rgba(14,140,230,.24)}
+.row.unread .who,.row.unread .subj{font-weight:700}
+.row .snip{opacity:.65;font-size:13px}
+.side-actions{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.side-actions button{border:0;background:none;cursor:pointer;width:28px;height:26px;font-size:16px}
+.empty{margin:auto;text-align:center;opacity:.65;padding:40px 20px}
+#fab{position:absolute;right:14px;bottom:14px;height:54px}
+
+#reader .body{padding:4px 18px 24px;overflow-wrap:anywhere}
+#reader h2{font-size:22px;line-height:1.25;margin:4px 0 12px}
+.meta{display:flex;gap:10px;align-items:center;margin-bottom:16px;font-size:14px}
+.html ul,.html ol{padding-left:22px;margin:6px 0}
+.html blockquote{border-left:3px solid rgba(255,255,255,.4);padding-left:12px;opacity:.8;margin:8px 0}
+.html a{color:#9fe0ff}
+.atts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.atts a{color:#fff;text-decoration:none;background:rgba(255,255,255,.12);border-radius:16px;padding:8px;max-width:100%;font-size:13px}
+.atts img{display:block;max-width:min(320px,100%);max-height:320px;border-radius:10px;margin-bottom:6px}
+
+/* ===== Окна ===== */
+.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(10,8,35,.45)}
+.sheet{width:100%;max-width:640px;max-height:100%;display:flex;flex-direction:column;gap:8px;padding:14px}
+.sheet::before{background:linear-gradient(150deg,rgba(105,95,175,.7),rgba(40,36,95,.82))}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px}
+#compose .sheet{height:min(720px,100%)}
+.to-wrap{position:relative}
+#suggest{position:absolute;left:0;right:0;top:50px;z-index:5;max-height:190px;overflow-y:auto;border-radius:18px;padding:6px;background:rgba(35,32,85,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 10px 30px rgba(0,0,0,.4)}
+.toolbar{display:flex;gap:6px;overflow-x:auto;padding:3px;flex:none;scrollbar-width:none}
+.toolbar .lg{touch-action:pan-x}
+#editor{flex:1;min-height:80px;height:auto;overflow-y:auto;padding:12px 16px;outline:0;cursor:text}
+#editor:empty::before{content:"Текст письма…";opacity:.55}
+#files{display:flex;gap:6px;flex-wrap:wrap;max-height:84px;overflow-y:auto;flex:none}
+.chip{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.15);border-radius:999px;padding:4px 10px;font-size:13px;max-width:100%}
+.chip img{width:24px;height:24px;object-fit:cover;border-radius:6px}
+.chip button{border:0;background:none;cursor:pointer}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:50;width:max-content;max-width:calc(100% - 24px);padding:10px 18px;border-radius:20px;background:rgba(30,26,80,.94);box-shadow:inset 1px 1px 1px rgba(255,255,255,.5),0 8px 28px rgba(0,0,0,.4);cursor:pointer}
+
+.mob,#scrim{display:none}
+@media (max-width:860px){
+  #app{display:block;position:relative;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .mob{display:inline-flex}
+  #listPane{height:100%}
+  #side{position:fixed;z-index:20;top:8px;bottom:8px;left:8px;width:min(290px,84vw);transform:translateX(-115%);transition:transform .3s cubic-bezier(.3,.9,.3,1)}
+  #side::before{background:linear-gradient(150deg,rgba(105,95,175,.72),rgba(35,32,90,.86))}
+  #app.drawer #side{transform:none}
+  #app.drawer #scrim{display:block;position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.4)}
+  #reader{display:none;position:absolute;inset:8px}
+  #app.reading #reader{display:flex}
+  #app.reading #listPane{visibility:hidden}
+  .overlay{padding:6px}
+  #compose .sheet{height:100%}
+}
+</style>
+</head>
+<body>
+
+<main id="auth">
+  <form class="card glass" id="authForm" autocomplete="on">
+    <h1>✉️ XMail</h1>
+    <p class="sub">Vinget · 𝕏ℂ𝕆ℝ𝕋𝔼𝕏</p>
+    <div class="tabs">
+      <button type="button" class="lg blue" id="tabIn">Вход</button>
+      <button type="button" class="lg" id="tabUp">Регистрация</button>
+    </div>
+    <div class="login-row">
+      <input class="field" id="aUser" name="username" placeholder="имя" maxlength="24" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required>
+      <span>@xcore.duckdns.org</span>
+    </div>
+    <div id="regOnly" hidden>
+      <input class="field" id="aName" placeholder="Ваше имя" maxlength="40" autocomplete="name">
+      <div class="emojis" id="emojis" style="margin-top:12px"></div>
+    </div>
+    <input class="field" id="aPass" type="password" placeholder="Пароль" autocomplete="current-password" required>
+    <button class="lg blue" id="authBtn" type="submit">Войти</button>
+    <button class="lg sm" type="button" id="cfgBtn">⚙ Настроить Supabase</button>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <div id="scrim"></div>
+  <aside id="side" class="pane glass">
+    <div class="brand">✉️ XMail</div>
+    <div class="me"><div class="ava" id="meAva"></div><div class="grow"><b class="cut" id="meName" style="display:block"></b><small class="cut" id="meAddr"></small></div></div>
+    <button class="lg blue" data-act="compose">✍️ Написать</button>
+    <div class="scroll">
+      <nav class="nav" id="nav">
+        <button class="lg" data-folder="inbox">📥 Входящие <span class="badge" id="unread" hidden></span></button>
+        <button class="lg" data-folder="starred">⭐ Помеченные</button>
+        <button class="lg" data-folder="sent">📤 Отправленные</button>
+        <button class="lg" data-folder="trash">🗑️ Корзина</button>
+      </nav>
+      <div class="cap">Адреса экосистемы</div>
+      <div id="contacts"></div>
+    </div>
+    <button class="lg sm" id="logout">Выйти</button>
+  </aside>
+
+  <section id="listPane" class="pane glass">
+    <div class="head">
+      <button class="lg icon mob" id="menuBtn" aria-label="Меню">☰</button>
+      <input class="field" id="search" type="search" placeholder="Поиск в почте">
+    </div>
+    <div class="cap" id="folderName" style="padding:0 16px 6px"></div>
+    <div class="scroll" id="list"></div>
+    <button class="lg blue mob" id="fab" data-act="compose">✍️ Написать</button>
+  </section>
+
+  <article id="reader" class="pane glass"></article>
+</div>
+
+<div class="overlay" id="compose" hidden>
+  <div class="sheet glass">
+    <div class="sheet-head"><span id="cTitle">Новое письмо</span><button class="lg sm icon" id="cClose" aria-label="Закрыть">✕</button></div>
+    <div class="to-wrap">
+      <input class="field" id="cTo" placeholder="Кому (через запятую)" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <div id="suggest" hidden></div>
+    </div>
+    <input class="field" id="cSubj" placeholder="Тема" maxlength="200">
+    <div class="toolbar" id="toolbar">
+      <button class="lg sm icon" data-cmd="bold" title="Жирный"><b>Ж</b></button>
+      <button class="lg sm icon" data-cmd="italic" title="Курсив"><i>К</i></button>
+      <button class="lg sm icon" data-cmd="underline" title="Подчёркнутый"><u>Ч</u></button>
+      <button class="lg sm" data-cmd="insertUnorderedList" title="Список">• Список</button>
+      <button class="lg sm" data-cmd="insertOrderedList" title="Нумерованный список">1. Список</button>
+      <button class="lg sm" data-cmd="uni" title="Юникод-шрифт">Aa✨</button>
+      <button class="lg sm" data-cmd="attach" title="Прикрепить">📎 Файл</button>
+    </div>
+    <div class="field" id="editor" contenteditable="true"></div>
+    <div id="files"></div>
+    <input type="file" id="fileInput" multiple hidden>
+    <button class="lg blue" id="send">Отправить ➤</button>
+  </div>
+</div>
+
+<div class="overlay" id="cfg" hidden>
+  <form class="sheet glass" id="cfgForm" style="max-width:440px">
+    <div class="sheet-head"><span>⚙ Supabase</span><button type="button" class="lg sm icon" id="cfgClose" aria-label="Закрыть">✕</button></div>
+    <input class="field" id="cfgUrl" placeholder="https://xxxx.supabase.co" autocapitalize="none" spellcheck="false">
+    <input class="field" id="cfgKey" placeholder="anon / publishable key" autocapitalize="none" spellcheck="false">
+    <button class="lg blue">Сохранить и подключить</button>
+    <button type="button" class="lg sm" id="cfgReset">Вернуть значения из файла</button>
+  </form>
+</div>
+<div id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============ НАСТРОЙКИ: впишите свои значения ============ */
+const SUPABASE_URL      = '';   // https://xxxx.supabase.co
+const SUPABASE_ANON_KEY = '';   // anon public key
+/* ========================================================== */
+
+const DOMAIN = 'xcore.duckdns.org';
+const TEAM = 'team@' + DOMAIN;
+const EMOJI = ['😎','🦊','🐼','🚀','👾','🌸','🔥','⚡','🐱','🦄','🎧','🌈'];
+const FOLDERS = {inbox:'Входящие', starred:'Помеченные', sent:'Отправленные', trash:'Корзина'};
+const COLS = 'id,owner_addr,from_addr,from_name,to_addr,subject,body_html,is_read,is_starred,folder,created_at';
+
+const $ = s => document.querySelector(s);
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} }
+};
+
+let sb, me, addr, channel;
+let mails = [], contacts = [], folder = 'inbox', openId = null, draftFiles = [];
+const attCache = new Map();
+
+/* ================= Liquid Glass ================= */
+const LG = (() => {
+  const refract = /Chrome\//.test(navigator.userAgent);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NS = 'http://www.w3.org/2000/svg';
+  const filters = new Set(), done = new WeakSet();
+  let svg;
+
+  function makeMap(w, h, r) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), bezel = Math.min(r, 22);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const px = x + .5 - w / 2, py = y + .5 - h / 2;
+      const qx = Math.abs(px) - (w / 2 - r), qy = Math.abs(py) - (h / 2 - r);
+      const ox = Math.max(qx, 0), oy = Math.max(qy, 0), len = Math.hypot(ox, oy);
+      const dist = len + Math.min(Math.max(qx, qy), 0) - r;
+      let nx = 0, ny = 0;
+      if (len > 0) { nx = ox / len; ny = oy / len; } else if (qx > qy) nx = 1; else ny = 1;
+      const t = Math.min(Math.max(1 + dist / bezel, 0), 1), k = t * t, i = (y * w + x) * 4;
+      img.data[i] = 128 - Math.sign(px) * nx * k * 127;
+      img.data[i + 1] = 128 - Math.sign(py) * ny * k * 127;
+      img.data[i + 2] = 128; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return c.toDataURL();
+  }
+  function el(name, attrs, parent) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e); return e;
+  }
+  // Один фильтр на каждый размер — общий для одинаковых кнопок
+  function filterFor(w, h, r) {
+    const id = `lg-${w}-${h}-${Math.round(r)}`;
+    if (filters.has(id)) return id;
+    if (!svg) svg = el('svg', {width:0, height:0, 'aria-hidden':'true', style:'position:absolute'}, document.body);
+    const f = el('filter', {id, x:0, y:0, width:w, height:h, filterUnits:'userSpaceOnUse', 'color-interpolation-filters':'sRGB'}, svg);
+    el('feImage', {href: makeMap(w, h, r), x:0, y:0, width:w, height:h, result:'map'}, f);
+    [[40,'1 0 0 0 0  0 0 0 0 0  0 0 0 0 0','r'], [36,'0 0 0 0 0  0 1 0 0 0  0 0 0 0 0','g'], [32,'0 0 0 0 0  0 0 0 0 0  0 0 1 0 0','b']].forEach(([scale,row,ch]) => {
+      el('feDisplacementMap', {in:'SourceGraphic', in2:'map', scale, xChannelSelector:'R', yChannelSelector:'G', result:'d'+ch}, f);
+      el('feColorMatrix', {in:'d'+ch, type:'matrix', values: row + '  0 0 0 1 0', result: ch}, f);
+    });
+    el('feBlend', {in:'r', in2:'g', mode:'screen', result:'rg'}, f);
+    el('feBlend', {in:'rg', in2:'b', mode:'screen'}, f);
+    filters.add(id); return id;
+  }
+  const ro = new ResizeObserver(entries => entries.forEach(({target: b}) => {
+    const w = b.offsetWidth, h = b.offsetHeight;
+    if (!w || !h || b.closest('.nav')) return;
+    const r = Math.min(parseFloat(getComputedStyle(b).borderTopLeftRadius) || 0, w / 2, h / 2);
+    b.style.backdropFilter = `url(#${filterFor(w, h, r)}) blur(1px) saturate(1.5)`;
+  }));
+
+  // Пружина: кнопка тянется за пальцем и покачивается при отпускании
+  function pull(btn) {
+    let x=0,y=0,vx=0,vy=0,tx=0,ty=0,sx=0,sy=0,down=false,raf=0,s=1,vs=0,t0=0,cancelled=false;
+    function step() {
+      vx = (vx + (tx - x) * .18) * .76; x += vx;
+      vy = (vy + (ty - y) * .18) * .76; y += vy;
+      const held = down || performance.now() - t0 < 130;
+      vs = (vs + ((held ? 1.07 : 1) - s) * .14) * .74; s += vs;
+      const ax = Math.abs(x) / 90, ay = Math.abs(y) / 90;
+      btn.style.transform = `translate(${x}px,${y}px) scale(${s + ax - ay / 2},${s + ay - ax / 2})`;
+      if (held || Math.abs(vs) + Math.abs(s - 1) > .001 || Math.abs(vx) + Math.abs(vy) + Math.abs(x) + Math.abs(y) > .05) raf = requestAnimationFrame(step);
+      else { raf = 0; s = 1; vs = 0; btn.style.transform = ''; }
+    }
+    const run = () => { if (!raf) raf = requestAnimationFrame(step); };
+    const up = () => { down = false; tx = ty = 0; run(); };
+    btn.addEventListener('pointerdown', e => {
+      cancelled = false; down = true; t0 = performance.now(); sx = e.clientX; sy = e.clientY;
+      btn.setPointerCapture(e.pointerId); run();
+    });
+    btn.addEventListener('pointermove', e => {
+      if (!down) return;
+      tx = 14 * Math.tanh((e.clientX - sx) / 60); ty = 14 * Math.tanh((e.clientY - sy) / 60);
+    });
+    btn.addEventListener('pointerup', e => {
+      const b = btn.getBoundingClientRect();
+      cancelled = e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom;
+      up();
+    });
+    btn.addEventListener('click', e => {
+      if (cancelled && e.detail) { e.stopImmediatePropagation(); e.preventDefault(); }
+      cancelled = false;
+    }, true);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('lostpointercapture', up);
+  }
+
+  return (root = document) => root.querySelectorAll('.lg').forEach(btn => {
+    if (done.has(btn)) return;
+    done.add(btn);
+    btn.addEventListener('pointermove', e => {
+      const b = btn.getBoundingClientRect();
+      btn.style.setProperty('--x', e.clientX - b.left + 'px');
+      btn.style.setProperty('--y', e.clientY - b.top + 'px');
+    });
+    if (refract) ro.observe(btn);
+    if (!calm) pull(btn);
+  });
+})();
+
+/* ================= Утилиты ================= */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list = s => String(s || '').split(/[,;\s]+/).map(a => a.trim().toLowerCase()).filter(Boolean);
+
+// Письма вставляются в страницу только после очистки разметки
+function clean(html) {
+  const ok = ['B','STRONG','I','EM','U','UL','OL','LI','BR','P','DIV','SPAN','BLOCKQUOTE','A','H3','HR'];
+  const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  doc.querySelectorAll('script,style,iframe,object,embed,template,svg,math').forEach(n => n.remove());
+  [...doc.body.querySelectorAll('*')].reverse().forEach(n => {
+    if (!ok.includes(n.tagName)) return n.replaceWith(...n.childNodes);
+    const href = n.getAttribute('href');
+    [...n.attributes].forEach(a => n.removeAttribute(a.name));
+    if (n.tagName === 'A' && /^(https?:|mailto:)/i.test(href || '')) {
+      n.setAttribute('href', href); n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer');
+    }
+  });
+  return doc.body.innerHTML;
+}
+const plain = html => new DOMParser().parseFromString(String(html || '').replace(/<(br|\/p|\/div|\/li|\/h3)[^>]*>/gi, ' $&'), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+
+function sha256(str) {
+  const b = [...new TextEncoder().encode(str)], l = b.length * 8;
+  b.push(128); while (b.length % 64 !== 56) b.push(0);
+  for (let i = 7; i >= 0; i--) b.push(Math.floor(l / 2 ** (8 * i)) & 255);
+  const K = [], H = [];
+  for (let n = 2; K.length < 64; n++) {
+    let prime = true;
+    for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
+    if (!prime) continue;
+    if (H.length < 8) H.push((Math.sqrt(n) % 1 * 2 ** 32) >>> 0);
+    K.push((Math.cbrt(n) % 1 * 2 ** 32) >>> 0);
+  }
+  const r = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < b.length; o += 64) {
+    const w = [];
+    for (let i = 0; i < 64; i++) w[i] = i < 16
+      ? (b[o+4*i] << 24 | b[o+4*i+1] << 16 | b[o+4*i+2] << 8 | b[o+4*i+3])
+      : (w[i-16] + (r(w[i-15],7) ^ r(w[i-15],18) ^ (w[i-15] >>> 3)) + w[i-7] + (r(w[i-2],17) ^ r(w[i-2],19) ^ (w[i-2] >>> 10))) | 0;
+    let [a,B,c,d,e,f,g,h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & B) ^ (a & c) ^ (B & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = B; B = a; a = (t1 + t2) | 0;
+    }
+    [a,B,c,d,e,f,g,h].forEach((v, j) => H[j] = (H[j] + v) | 0);
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+const hash = (user, pass) => sha256(`xmail:${user}:${pass}`);
+
+let toastTimer;
+function toast(text, onClick) {
+  const t = $('#toast');
+  t.textContent = text; t.hidden = false; t.onclick = () => { t.hidden = true; onClick?.(); };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 4500);
+}
+function fail(error) {
+  console.error(error);
+  const missing = /PGRST205|42P01|PGRST204|42703/.test(error?.code || '');
+  toast(missing ? 'Таблицы не готовы: выполните SQL-скрипт в Supabase' : 'Ошибка: ' + (error?.message || error));
+}
+const when = iso => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString()
+    ? d.toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'})
+    : d.toLocaleDateString('ru', {day:'numeric', month:'short'});
+};
+const contact = a => contacts.find(c => `${c.username}@${DOMAIN}` === a);
+const avatar = a => contact(a)?.avatar_emoji || '👤';
+
+/* ================= Звук ================= */
+let audio;
+function unlockAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audio ||= new AC();
+  if (audio.state === 'suspended') audio.resume();
+}
+addEventListener('pointerdown', unlockAudio);
+function ding() {
+  if (!audio) return;
+  [[1318.5, 0], [1760, .13]].forEach(([freq, delay]) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.25, t + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .7);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .75);
+  });
+}
+
+/* ================= Подключение и вход ================= */
+function config() {
+  return store.get('xm_cfg') || {url: SUPABASE_URL, key: SUPABASE_ANON_KEY};
+}
+function connect() {
+  const {url, key} = config();
+  sb = null;
+  if (!url || !key || !window.supabase) return false;
+  try { sb = window.supabase.createClient(url, key, {auth: {persistSession: false, autoRefreshToken: false}}); } catch (e) { fail(e); }
+  return !!sb;
+}
+
+let regMode = false, emoji = EMOJI[0];
+function setMode(reg) {
+  regMode = reg;
+  $('#regOnly').hidden = !reg;
+  $('#tabIn').classList.toggle('blue', !reg);
+  $('#tabUp').classList.toggle('blue', reg);
+  $('#authBtn').textContent = reg ? 'Создать ящик' : 'Войти';
+  $('#aPass').autocomplete = reg ? 'new-password' : 'current-password';
+}
+$('#tabIn').onclick = () => setMode(false);
+$('#tabUp').onclick = () => setMode(true);
+$('#emojis').innerHTML = EMOJI.map((e, i) => `<button type="button" class="${i ? '' : 'on'}">${e}</button>`).join('');
+$('#emojis').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  emoji = b.textContent;
+  [...$('#emojis').children].forEach(x => x.classList.toggle('on', x === b));
+};
+
+function welcome(to, name) {
+  return {
+    owner_addr: to, from_addr: TEAM, from_name: 'Команда XMail', to_addr: to,
+    subject: '👋 Добро пожаловать в XMail!',
+    body_html: `<p>Привет, <b>${esc(name)}</b>!</p><p>Ваш адрес: <b>${esc(to)}</b></p><h3>Как пользоваться</h3><ul>
+<li><b>✍️ Написать</b> — новое письмо. Начните вводить имя, и XMail подскажет адрес.</li>
+<li>Выделите текст и нажмите <b>Ж</b>, <i>К</i>, <u>Ч</u> или <b>Aa✨</b> (латиница и цифры).</li>
+<li><b>📎 Файл</b> — картинки сжимаются автоматически.</li>
+<li><b>⭐</b> помечает важное, <b>🗑️</b> убирает в корзину, откуда письмо можно вернуть.</li>
+<li>Новые письма приходят сразу, со звуком «дзинь».</li></ul>
+<p>Письма ходят только между адресами @${DOMAIN}.</p>`
+  };
+}
+
+$('#authForm').onsubmit = async e => {
+  e.preventDefault();
+  unlockAudio();
+  if (!sb && !connect()) return openCfg();
+  const username = $('#aUser').value.trim().toLowerCase(), pass = $('#aPass').value;
+  if (!/^[a-z0-9._-]{3,24}$/.test(username)) return toast('Логин: 3–24 символа, латиница, цифры, . _ -');
+  if (pass.length < 4) return toast('Пароль — минимум 4 символа');
+  const btn = $('#authBtn'); btn.disabled = true;
+  try {
+    const fields = 'id,username,display_name,avatar_emoji';
+    let res;
+    if (regMode) {
+      if (['team','admin','support','postmaster'].includes(username)) return toast('Этот адрес зарезервирован');
+      res = await sb.from('xm_profiles').insert({username, display_name: $('#aName').value.trim() || username, avatar_emoji: emoji, password: hash(username, pass)}).select(fields).single();
+      if (res.error?.code === '23505') return toast('Такой адрес уже занят');
+      if (res.error) return fail(res.error);
+      const w = await sb.from('xm_emails').insert(welcome(`${username}@${DOMAIN}`, res.data.display_name));
+      if (w.error) fail(w.error);
+    } else {
+      res = await sb.from('xm_profiles').select(fields).eq('username', username).eq('password', hash(username, pass)).maybeSingle();
+      if (res.error) return fail(res.error);
+      if (!res.data) return toast('Неверный логин или пароль');
+    }
+    $('#aPass').value = '';
+    store.set('xm_session', res.data);
+    start(res.data);
+  } finally { btn.disabled = false; }
+};
+
+async function start(profile) {
+  me = profile; addr = `${me.username}@${DOMAIN}`;
+  folder = 'inbox'; openId = null; mails = []; attCache.clear();
+  $('#auth').hidden = true; $('#app').hidden = false;
+  $('#meAva').textContent = me.avatar_emoji || '👤';
+  $('#meName').textContent = me.display_name || me.username;
+  $('#meAddr').textContent = addr;
+  renderList(); renderReader();
+  subscribe();
+  await Promise.all([loadContacts(), loadMails()]);
+}
+
+$('#logout').onclick = () => {
+  if (channel) sb.removeChannel(channel);
+  channel = null; me = null; addr = null; mails = []; openId = null; attCache.clear(); store.del('xm_session');
+  $('#app').classList.remove('drawer', 'reading');
+  $('#compose').hidden = true;
+  $('#app').hidden = true; $('#auth').hidden = false;
+};
+
+/* ================= Данные ================= */
+async function loadContacts() {
+  const {data, error} = await sb.from('xm_profiles').select('username,display_name,avatar_emoji').order('username').limit(1000);
+  if (error) return fail(error);
+  contacts = data;
+  $('#contacts').innerHTML = data.map(c => `<button class="contact" data-to="${esc(c.username)}@${DOMAIN}">
+    <span class="ava">${esc(c.avatar_emoji || '👤')}</span><span class="grow"><span class="cut" style="display:block">${esc(c.display_name || c.username)}</span>
+    <small class="cut" style="display:block;opacity:.65">${esc(c.username)}@${DOMAIN}</small></span></button>`).join('');
+  renderList();
+}
+
+async function loadMails() {
+  const owner = addr;
+  const {data, error} = await sb.from('xm_emails').select(COLS + ',first_att:attachments->0->>name')
+    .eq('owner_addr', owner).order('created_at', {ascending: false}).limit(500);
+  if (error) return fail(error);
+  if (owner !== addr) return;
+  mails = data;
+  renderList(); renderReader();
+}
+
+function subscribe() {
+  if (channel) sb.removeChannel(channel);
+  const filter = `owner_addr=eq.${addr}`, table = {schema: 'public', table: 'xm_emails'};
+  channel = sb.channel('xmail-' + me.username)
+    .on('postgres_changes', {event: 'INSERT', ...table, filter}, p => upsert(p.new, true))
+    .on('postgres_changes', {event: 'UPDATE', ...table, filter}, p => upsert(p.new, false))
+    .on('postgres_changes', {event: 'DELETE', ...table}, p => {
+      if (!mails.some(m => m.id === p.old.id)) return;
+      mails = mails.filter(m => m.id !== p.old.id);
+      renderList(); if (openId === p.old.id) closeReader();
+    })
+    .subscribe(status => { if (status === 'SUBSCRIBED' && addr) loadMails(); });
+}
+
+function upsert(row, isNew) {
+  if (row.owner_addr !== addr) return;
+  const {attachments, ...m} = row;
+  if (attachments) { attCache.set(m.id, attachments); m.first_att = attachments[0]?.name; }
+  const i = mails.findIndex(x => x.id === m.id);
+  if (i >= 0) Object.assign(mails[i], m);
+  else if (isNew) {
+    mails.unshift(m);
+    if (m.from_addr !== addr && list(m.to_addr).includes(addr)) {
+      ding();
+      toast(`📬 ${m.from_name || m.from_addr}: ${m.subject || '(без темы)'}`, () => { setFolder('inbox'); openMail(m.id); });
+    }
+  } else return;
+  renderList();
+  if (openId === m.id) renderReader();
+}
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me) loadMails(); });
+
+/* ================= Список и чтение ================= */
+const inFolder = (m, f) =>
+  f === 'trash'   ? m.folder === 'trash' :
+  m.folder === 'trash' ? false :
+  f === 'starred' ? m.is_starred :
+  f === 'sent'    ? m.from_addr === addr :
+  list(m.to_addr).includes(addr);
+
+function renderList() {
+  if (!me) return;
+  const q = $('#search').value.trim().toLowerCase();
+  const items = mails.filter(m => inFolder(m, folder)).filter(m => !q ||
+    [m.subject, m.from_name, m.from_addr, m.to_addr, plain(m.body_html)].join(' ').toLowerCase().includes(q));
+  const n = mails.filter(m => !m.is_read && inFolder(m, 'inbox')).length;
+  $('#unread').textContent = n; $('#unread').hidden = !n;
+  document.title = (n ? `(${n}) ` : '') + `XMail — ${addr}`;
+  $('#folderName').textContent = FOLDERS[folder];
+  document.querySelectorAll('[data-folder]').forEach(b => b.classList.toggle('on', b.dataset.folder === folder));
+  $('#list').innerHTML = items.length ? items.map(m => {
+    const out = folder === 'sent', other = out ? list(m.to_addr)[0] : m.from_addr;
+    const who = out ? 'Кому: ' + m.to_addr : m.from_name || m.from_addr;
+    return `<div class="row ${m.is_read ? '' : 'unread'} ${m.id === openId ? 'sel' : ''}" data-id="${esc(m.id)}" tabindex="0">
+      <span class="ava">${esc(avatar(other))}</span>
+      <div class="grow"><div class="who cut">${esc(who)}</div><div class="subj cut">${m.first_att ? '📎 ' : ''}${esc(m.subject || '(без темы)')}</div>
+      <div class="snip cut">${esc(plain(m.body_html).slice(0, 120))}</div></div>
+      <div class="side-actions"><small>${when(m.created_at)}</small>
+        <button data-do="star" title="Пометить">${m.is_starred ? '⭐' : '☆'}</button>
+        <button data-do="read" title="${m.is_read ? 'Отметить непрочитанным' : 'Отметить прочитанным'}">${m.is_read ? '✉️' : '🔵'}</button>
+      </div></div>`;
+  }).join('') : `<div class="empty">${q ? '🔍 Ничего не найдено' : '🫧 Здесь пока пусто'}</div>`;
+}
+
+let renderedKey = '';
+async function renderReader() {
+  const box = $('#reader'), m = mails.find(x => x.id === openId);
+  if (!m) { renderedKey = ''; box.innerHTML = '<div class="empty">✉️<br>Выберите письмо</div>'; return; }
+  const key = [m.id, m.is_read, m.is_starred, m.folder].join();
+  if (key === renderedKey) return;
+  renderedKey = key;
+  const trash = m.folder === 'trash';
+  box.innerHTML = `<div class="head" style="flex-wrap:wrap">
+      <button class="lg sm icon mob" data-do="back" aria-label="Назад">←</button>
+      <button class="lg sm icon" data-do="star" title="Пометить">${m.is_starred ? '⭐' : '☆'}</button>
+      <button class="lg sm icon" data-do="read" title="Прочитано / непрочитано">${m.is_read ? '✉️' : '🔵'}</button>
+      ${trash ? '<button class="lg sm" data-do="restore">↩︎ Вернуть</button>' : ''}
+      <button class="lg sm icon red" data-do="trash" title="${trash ? 'Удалить навсегда' : 'В корзину'}">🗑️</button>
+    </div>
+    <div class="scroll body">
+      <h2>${esc(m.subject || '(без темы)')}</h2>
+      <div class="meta"><span class="ava">${esc(avatar(m.from_addr))}</span><div class="grow">
+        <b>${esc(m.from_name || m.from_addr)}</b> <span style="opacity:.7">&lt;${esc(m.from_addr)}&gt;</span>
+        <div style="opacity:.7">кому: ${esc(m.to_addr)} · ${new Date(m.created_at).toLocaleString('ru')}</div></div></div>
+      <div class="html">${clean(m.body_html)}</div>
+      <div class="atts" id="atts"></div>
+    </div>
+    <div class="head"><button class="lg blue grow" data-do="reply">↩ Ответить</button><button class="lg grow" data-do="forward">Переслать ↪</button></div>`;
+  LG(box);
+  const atts = await getAtts(m);
+  if (openId !== m.id || !$('#atts')) return;
+  $('#atts').innerHTML = atts.filter(a => /^data:/.test(a.data)).map(a => `<a href="${esc(a.data)}" download="${esc(a.name)}">
+    ${/^data:image\/(png|jpe?g|gif|webp)/.test(a.data) ? `<img src="${esc(a.data)}" alt="">` : ''}📎 ${esc(a.name)}</a>`).join('');
+}
+
+async function getAtts(m) {
+  if (attCache.has(m.id)) return attCache.get(m.id);
+  if (!m.first_att) return [];
+  const {data, error} = await sb.from('xm_emails').select('attachments').eq('id', m.id).single();
+  if (error) { fail(error); return []; }
+  attCache.set(m.id, data.attachments || []);
+  return data.attachments || [];
+}
+
+async function patch(m, changes) {
+  const before = {...m};
+  Object.assign(m, changes); renderList(); renderReader();
+  const {error} = await sb.from('xm_emails').update(changes).eq('id', m.id);
+  if (error) { Object.assign(m, before); renderList(); renderReader(); fail(error); }
+}
+
+function openMail(id) {
+  const m = mails.find(x => x.id === id); if (!m) return;
+  openId = id;
+  if (!history.state?.reading) history.pushState({reading: true}, '');
+  $('#app').classList.add('reading');
+  renderList(); renderReader();
+  if (!m.is_read) patch(m, {is_read: true});
+}
+function closeReader() {
+  openId = null;
+  $('#app').classList.remove('reading');
+  renderList(); renderReader();
+}
+addEventListener('popstate', () => { if (me) closeReader(); });
+
+async function act(action, m) {
+  if (action === 'back') return history.state?.reading ? history.back() : closeReader();
+  if (!m) return;
+  if (action === 'star') return patch(m, {is_starred: !m.is_starred});
+  if (action === 'read') return patch(m, {is_read: !m.is_read});
+  if (action === 'restore') return patch(m, {folder: 'inbox'});
+  if (action === 'trash') {
+    if (m.folder !== 'trash') { await patch(m, {folder: 'trash'}); toast('Перемещено в корзину'); }
+    else {
+      if (!confirm('Удалить письмо навсегда?')) return;
+      const {error} = await sb.from('xm_emails').delete().eq('id', m.id);
+      if (error) return fail(error);
+      mails = mails.filter(x => x.id !== m.id);
+    }
+    return act('back');
+  }
+  const quote = `<br><br><blockquote>${esc(new Date(m.created_at).toLocaleString('ru'))}, ${esc(m.from_name || '')} &lt;${esc(m.from_addr)}&gt;:<br>${clean(m.body_html)}</blockquote>`;
+  const subj = (prefix) => (m.subject || '').startsWith(prefix) ? m.subject : prefix + (m.subject || '');
+  if (action === 'reply') openCompose({title: 'Ответ', to: m.from_addr === addr ? m.to_addr : m.from_addr, subject: subj('Re: '), body: quote});
+  if (action === 'forward') openCompose({title: 'Пересылка', subject: subj('Fwd: '), body: quote, files: await getAtts(m)});
+}
+
+$('#list').onclick = e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  const action = e.target.closest('[data-do]')?.dataset.do;
+  action ? act(action, mails.find(m => m.id === row.dataset.id)) : openMail(row.dataset.id);
+};
+$('#list').onkeydown = e => { if (e.key === 'Enter' && e.target.classList.contains('row')) openMail(e.target.dataset.id); };
+$('#reader').onclick = e => {
+  const b = e.target.closest('[data-do]');
+  if (b) act(b.dataset.do, mails.find(m => m.id === openId));
+};
+$('#search').oninput = renderList;
+
+const drawer = open => { $('#app').classList.toggle('drawer', open); if (open) loadContacts(); };
+$('#menuBtn').onclick = () => drawer(true);
+$('#scrim').onclick = () => drawer(false);
+function setFolder(f) {
+  folder = f; drawer(false);
+  if (openId) act('back');
+  renderList();
+}
+$('#nav').onclick = e => { const b = e.target.closest('[data-folder]'); if (b) setFolder(b.dataset.folder); };
+$('#contacts').onclick = e => {
+  const b = e.target.closest('[data-to]');
+  if (b) { drawer(false); openCompose({to: b.dataset.to}); }
+};
+document.querySelectorAll('[data-act="compose"]').forEach(b => b.onclick = () => { drawer(false); openCompose(); });
+
+/* ================= Написать письмо ================= */
+let draftStart = '';
+const snapshot = () => [$('#cTo').value, $('#cSubj').value, $('#editor').innerHTML, draftFiles.length].join('|');
+
+function openCompose({title = 'Новое письмо', to = '', subject = '', body = '', files = []} = {}) {
+  $('#cTitle').textContent = title;
+  $('#cTo').value = to; $('#cSubj').value = subject; $('#editor').innerHTML = body;
+  draftFiles = [...files]; renderFiles();
+  draftStart = snapshot();
+  $('#suggest').hidden = true; $('#compose').hidden = false;
+  loadContacts();
+  (to ? $('#editor') : $('#cTo')).focus();
+}
+function closeCompose(force) {
+  if (!force && snapshot() !== draftStart && !confirm('Закрыть без отправки? Черновик пропадёт.')) return;
+  $('#compose').hidden = true;
+}
+$('#cClose').onclick = () => closeCompose();
+
+function suggest() {
+  const parts = $('#cTo').value.split(/[,;]/), q = parts.pop().trim().toLowerCase();
+  const taken = list(parts.join(','));
+  const found = contacts.map(c => ({...c, a: `${c.username}@${DOMAIN}`}))
+    .filter(c => c.a !== q && !taken.includes(c.a) && `${c.a} ${c.display_name}`.toLowerCase().includes(q)).slice(0, 8);
+  $('#suggest').innerHTML = found.map(c => `<button type="button" class="contact" data-a="${esc(c.a)}">
+    <span class="ava">${esc(c.avatar_emoji || '👤')}</span><span class="grow cut">${esc(c.display_name || c.username)} · ${esc(c.a)}</span></button>`).join('');
+  $('#suggest').hidden = !found.length;
+}
+$('#cTo').oninput = $('#cTo').onfocus = suggest;
+$('#cTo').onblur = () => setTimeout(() => $('#suggest').hidden = true, 150);
+$('#suggest').onpointerdown = e => e.preventDefault();
+$('#suggest').onclick = e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const parts = $('#cTo').value.split(/[,;]/).slice(0, -1).map(s => s.trim()).filter(Boolean);
+  $('#cTo').value = [...parts, b.dataset.a].join(', ');
+  $('#suggest').hidden = true;
+};
+
+/* Юникод-шрифты: 𝓢𝓬𝓻𝓲𝓹𝓽 → 𝕱𝖗𝖆𝖐𝖙𝖚𝖗 → 𝗦𝗮𝗻𝘀 → 𝙼𝚘𝚗𝚘 → обычный */
+const UNI = [[0x1D4D0, 0x1D4EA], [0x1D56C, 0x1D586], [0x1D5D4, 0x1D5EE, 0x1D7EC], [0x1D670, 0x1D68A, 0x1D7F6]];
+const unstyle = s => s.replace(/[\u{1D400}-\u{1D7FF}]/gu, c => c.normalize('NFKC'));
+function styleText(s, i) {
+  const set = UNI[i];
+  if (!set) return unstyle(s);
+  const [A, a, zero] = set;
+  return unstyle(s).replace(/[A-Za-z0-9]/g, c =>
+    /[A-Z]/.test(c) ? String.fromCodePoint(A + c.charCodeAt(0) - 65) :
+    /[a-z]/.test(c) ? String.fromCodePoint(a + c.charCodeAt(0) - 97) :
+    zero ? String.fromCodePoint(zero + +c) : c);
+}
+function unicodeFont() {
+  const sel = getSelection(), ed = $('#editor');
+  if (!sel.rangeCount || sel.isCollapsed || !ed.contains(sel.getRangeAt(0).commonAncestorContainer)) return toast('Сначала выделите текст');
+  const range = sel.getRangeAt(0), walker = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT), parts = [];
+  for (let n; (n = walker.nextNode());) {
+    if (!range.intersectsNode(n)) continue;
+    const from = n === range.startContainer ? range.startOffset : 0;
+    const to = n === range.endContainer ? range.endOffset : n.length;
+    if (to > from) parts.push({n, from, to});
+  }
+  const text = parts.map(p => p.n.data.slice(p.from, p.to)).join('');
+  if (!/[A-Za-z0-9]/.test(unstyle(text))) return toast('Юникод-шрифты есть только для латиницы и цифр');
+  const current = UNI.findIndex((_, i) => styleText(text, i) === text);
+  const next = current + 1;   // после последнего стиля — обычный текст
+  parts.forEach(p => {
+    const out = styleText(p.n.data.slice(p.from, p.to), next);
+    p.n.replaceData(p.from, p.to - p.from, out);
+    p.to = p.from + out.length;
+  });
+  const first = parts[0], last = parts[parts.length - 1];
+  sel.setBaseAndExtent(first.n, first.from, last.n, last.to);
+}
+$('#toolbar').onpointerdown = e => e.preventDefault();   // не терять выделение
+$('#toolbar').onclick = e => {
+  const cmd = e.target.closest('[data-cmd]')?.dataset.cmd;
+  if (!cmd) return;
+  if (cmd === 'attach') return $('#fileInput').click();
+  if (cmd === 'uni') return unicodeFont();
+  $('#editor').focus();
+  document.execCommand(cmd);
+};
+$('#editor').onpaste = e => {   // вставляем только чистый текст
+  e.preventDefault();
+  document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+};
+
+/* Вложения */
+const readURL = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+async function compress(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  try {
+    img.src = url; await img.decode();
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .82);
+  } finally { URL.revokeObjectURL(url); }
+}
+$('#fileInput').onchange = async e => {
+  for (const file of [...e.target.files]) {
+    try {
+      let data, name = file.name;
+      if (/^image\/(jpeg|png|webp|bmp|heic|heif)$/.test(file.type)) {
+        data = await compress(file); name = name.replace(/\.\w+$/, '') + '.jpg';
+      } else {
+        if (file.size > 1.5e6) { toast(`${name}: файл больше 1,5 МБ`); continue; }
+        data = await readURL(file);
+      }
+      const total = draftFiles.reduce((s, a) => s + a.data.length, data.length);
+      if (total > 4e6) { toast('Вложения письма слишком большие'); break; }
+      draftFiles.push({name, data});
+      renderFiles();
+    } catch { toast('Не удалось прочитать ' + file.name); }
+  }
+  e.target.value = '';
+};
+function renderFiles() {
+  $('#files').innerHTML = draftFiles.map((a, i) => `<span class="chip">${/^data:image\//.test(a.data) ? `<img src="${esc(a.data)}" alt="">` : '📎'}
+    <span class="cut" style="max-width:150px">${esc(a.name)}</span><button data-i="${i}" aria-label="Убрать">✕</button></span>`).join('');
+}
+$('#files').onclick = e => {
+  const b = e.target.closest('[data-i]');
+  if (b) { draftFiles.splice(+b.dataset.i, 1); renderFiles(); }
+};
+
+$('#send').onclick = async () => {
+  const to = [...new Set(list($('#cTo').value).map(a => a.includes('@') ? a : `${a}@${DOMAIN}`))];
+  if (!to.length) return toast('Укажите получателя');
+  if (to.some(a => !a.endsWith('@' + DOMAIN))) return toast(`Только адреса @${DOMAIN}`);
+  const btn = $('#send'); btn.disabled = true;
+  try {
+    const names = to.map(a => a.split('@')[0]);
+    const check = await sb.from('xm_profiles').select('username').in('username', names);
+    if (check.error) return fail(check.error);
+    const unknown = names.filter(n => !check.data.some(p => p.username === n));
+    if (unknown.length) return toast('Нет такого адреса: ' + unknown.join(', '));
+    const base = {from_addr: addr, from_name: me.display_name, to_addr: to.join(', '), subject: $('#cSubj').value.trim(), body_html: clean($('#editor').innerHTML), attachments: draftFiles};
+    // У каждого участника своя копия: прочтение, звезда и корзина не пересекаются
+    const rows = [...new Set([...to, addr])].map(owner => ({...base, owner_addr: owner, is_read: !to.includes(owner)}));
+    const {data, error} = await sb.from('xm_emails').insert(rows).select(COLS + ',attachments');
+    if (error) return fail(error);
+    data.forEach(row => upsert(row, true));
+    closeCompose(true);
+    toast('✅ Письмо доставлено');
+  } finally { btn.disabled = false; }
+};
+
+/* ================= Настройки Supabase ================= */
+function openCfg() {
+  const {url, key} = config();
+  $('#cfgUrl').value = url; $('#cfgKey').value = key;
+  $('#cfg').hidden = false;
+}
+function applyCfg() {
+  store.del('xm_session');
+  $('#cfg').hidden = true;
+  toast(connect() ? 'База подключена' : 'Укажите URL и ключ Supabase');
+}
+$('#cfgBtn').onclick = openCfg;
+$('#cfgClose').onclick = () => $('#cfg').hidden = true;
+$('#cfgReset').onclick = () => { store.del('xm_cfg'); applyCfg(); };
+$('#cfgForm').onsubmit = e => {
+  e.preventDefault();
+  const url = $('#cfgUrl').value.trim().replace(/\/(rest\/v1)?\/?$/, ''), key = $('#cfgKey').value.trim();
+  if (!/^https?:\/\/.+/.test(url) || !key) return toast('Проверьте URL и ключ');
+  store.set('xm_cfg', {url, key});
+  applyCfg();
+};
+
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('#cfg').hidden) $('#cfg').hidden = true;
+  else if (!$('#compose').hidden) closeCompose();
+  else drawer(false);
+});
+
+/* ================= Старт ================= */
+LG();
+renderReader();
+if (!window.supabase) toast('Не загрузилась библиотека Supabase — проверьте интернет');
+else if (connect()) {
+  const s = store.get('xm_session');
+  if (s?.username) start(s);
+}
+</script>
+</body>
+</html>
